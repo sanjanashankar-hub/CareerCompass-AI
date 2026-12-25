@@ -17,56 +17,59 @@ st.set_page_config(
     layout="centered"
 )
 
+
 # Student Login and Registration
 if "logged_in" not in st.session_state:
     st.session_state.logged_in = False
 
 if not st.session_state.logged_in:
     col1, col2, col3 = st.columns([1, 2, 1])
-with col2:
-    st.image("logo.png.png", width=300)
-    st.title("🎓 CareerCompass AI")
-    st.subheader("Student Account")
 
-    login_tab, register_tab = st.tabs(["Login", "Register"])
+    with col2:
+        st.image("logo.png.png", width=300)
+        st.title("🎓 CareerCompass AI")
+        st.subheader("Student Account")
 
-    with login_tab:
-        with st.form("login_form"):
-            username = st.text_input("Username")
-            password = st.text_input("Password", type="password")
-            login_button = st.form_submit_button("Login")
+        login_tab, register_tab = st.tabs(["Login", "Register"])
 
-            if login_button:
-                student_name = authenticate_user(username, password)
-                if student_name:
-                    st.session_state.logged_in = True
-                    st.session_state.logged_in_name = student_name
-                    st.success("Login successful!")
-                    st.rerun()
-                else:
-                    st.error("Invalid username or password.")
+        with login_tab:
+            with st.form("login_form"):
+                username = st.text_input("Username")
+                password = st.text_input("Password", type="password")
+                login_button = st.form_submit_button("Login")
 
-    with register_tab:
-        with st.form("register_form"):
-            new_name = st.text_input("Full Name")
-            new_username = st.text_input("Create Username")
-            new_password = st.text_input("Create Password", type="password")
-            confirm_password = st.text_input("Confirm Password", type="password")
-            register_button = st.form_submit_button("Register")
-
-            if register_button:
-                if new_password != confirm_password:
-                    st.error("Passwords do not match.")
-                else:
-                    success, message = register_user(
-                        new_name, new_username, new_password
-                    )
-                    if success:
-                        st.success(message + " Please login.")
+                if login_button:
+                    student_name = authenticate_user(username, password)
+                    if student_name:
+                        st.session_state.logged_in = True
+                        st.session_state.logged_in_name = student_name
+                        st.success("Login successful!")
+                        st.rerun()
                     else:
-                        st.error(message)
+                        st.error("Invalid username or password.")
+
+        with register_tab:
+            with st.form("register_form"):
+                new_name = st.text_input("Full Name")
+                new_username = st.text_input("Create Username")
+                new_password = st.text_input("Create Password", type="password")
+                confirm_password = st.text_input("Confirm Password", type="password")
+                register_button = st.form_submit_button("Register")
+
+                if register_button:
+                    if new_password != confirm_password:
+                        st.error("Passwords do not match.")
+                    else:
+                        success, message = register_user(
+                            new_name, new_username, new_password
+                        )
+                        if success:
+                            st.success(message + " Please login.")
+                        else:
+                            st.error(message)
 
     st.stop()
+
 
 st.sidebar.success(f"Welcome, {st.session_state.logged_in_name}!")
 
