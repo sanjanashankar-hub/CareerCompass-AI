@@ -1,9 +1,5 @@
 
 import streamlit as st
-col1, col2, col3 = st.columns([1, 3, 1])
-
-with col2:
-    st.image("logo.png.png", width=350)
 import pandas as pd
 import sqlite3
 from pathlib import Path
@@ -35,6 +31,46 @@ if "logged_in" not in st.session_state:
 
 if not st.session_state.logged_in:
 
+    # LOGIN PAGE BACKGROUND
+    st.markdown("""
+    <style>
+    .stApp {
+        background:
+            radial-gradient(circle at 15% 20%, #087e8b 0%, transparent 40%),
+            radial-gradient(circle at 85% 80%, #174a70 0%, transparent 40%),
+            linear-gradient(135deg, #061629, #102b46, #071b2e) !important;
+        background-attachment: fixed;
+        min-height: 100vh;
+    }
+
+    [data-testid="stHeader"] {
+        background: transparent;
+    }
+
+    [data-testid="stForm"] {
+        background: rgba(255, 255, 255, 0.08);
+        padding: 20px;
+        border-radius: 15px;
+        border: 1px solid rgba(255,255,255,0.15);
+    }
+
+    [data-testid="stMarkdownContainer"] h1,
+    [data-testid="stMarkdownContainer"] h2,
+    [data-testid="stMarkdownContainer"] h3 {
+        color: white;
+    }
+    </style>
+    """, unsafe_allow_html=True)
+
+    # CENTERED LOGO
+    logo_path = Path(__file__).parent / "logo.png.png"
+
+    if logo_path.exists():
+        col1, col2, col3 = st.columns([1, 3, 1])
+
+        with col2:
+            st.image(str(logo_path), width=350)
+
     st.title("🎓 CareerCompass AI")
     st.subheader("Student Login")
 
@@ -43,7 +79,11 @@ if not st.session_state.logged_in:
     with tab1:
         with st.form("login_form"):
             username = st.text_input("Username")
-            password = st.text_input("Password", type="password")
+            password = st.text_input(
+                "Password",
+                type="password"
+            )
+
             submit = st.form_submit_button("Login")
 
             if submit:
@@ -52,6 +92,7 @@ if not st.session_state.logged_in:
                 if student:
                     st.session_state.logged_in = True
                     st.session_state.logged_in_name = student
+                    st.success("Login successful!")
                     st.rerun()
                 else:
                     st.error("Invalid username or password.")
@@ -60,11 +101,15 @@ if not st.session_state.logged_in:
         with st.form("register_form"):
             new_name = st.text_input("Full Name")
             new_username = st.text_input("Create Username")
+
             new_password = st.text_input(
-                "Create Password", type="password"
+                "Create Password",
+                type="password"
             )
+
             confirm = st.text_input(
-                "Confirm Password", type="password"
+                "Confirm Password",
+                type="password"
             )
 
             submit = st.form_submit_button("Register")
@@ -72,9 +117,12 @@ if not st.session_state.logged_in:
             if submit:
                 if new_password != confirm:
                     st.error("Passwords do not match.")
+
                 else:
                     success, message = register_user(
-                        new_name, new_username, new_password
+                        new_name,
+                        new_username,
+                        new_password
                     )
 
                     if success:
@@ -85,12 +133,82 @@ if not st.session_state.logged_in:
     st.stop()
 
 
+# --------------------------------------------------
+# DASHBOARD COLOUR THEME
+# This runs only after login.
+# --------------------------------------------------
+
+st.markdown("""
+<style>
+.stApp {
+    background: linear-gradient(
+        135deg,
+        #071b2e,
+        #102b46,
+        #092536
+    ) !important;
+    background-attachment: fixed;
+}
+
+[data-testid="stHeader"] {
+    background: transparent;
+}
+
+h1, h2 {
+    color: #38d9c5 !important;
+}
+
+h3 {
+    color: #70cfff !important;
+}
+
+p, label {
+    color: #f0f6fc;
+}
+
+.stButton > button,
+.stDownloadButton > button,
+.stFormSubmitButton > button {
+    background: #078f91;
+    color: white;
+    border: 1px solid #38d9c5;
+    border-radius: 10px;
+    font-weight: bold;
+}
+
+.stButton > button:hover,
+.stDownloadButton > button:hover,
+.stFormSubmitButton > button:hover {
+    background: #0b6678;
+    color: white;
+    border-color: #f5c451;
+}
+
+[data-testid="stExpander"] {
+    background: rgba(17, 67, 88, 0.35);
+    border: 1px solid #267c91;
+    border-radius: 12px;
+}
+
+[data-testid="stProgressBar"] > div > div {
+    background-color: #38d9c5;
+}
+
+</style>
+""", unsafe_allow_html=True)
+
+
+# --------------------------------------------------
+# LOGOUT
+# --------------------------------------------------
+
 st.sidebar.success(
     f"Welcome, {st.session_state.logged_in_name}!"
 )
 
 if st.sidebar.button("Logout"):
     st.session_state.logged_in = False
+    st.session_state.logged_in_name = ""
     st.rerun()
 
 
@@ -128,12 +246,12 @@ if "career_result" not in st.session_state:
 
 
 # --------------------------------------------------
-# HEADER
+# MAIN DASHBOARD HEADER
 # --------------------------------------------------
 
 st.markdown("""
 <div style="
-background:linear-gradient(135deg,#7C3AED,#4F46E5);
+background:linear-gradient(135deg,#087e8b,#123f65,#b58a27);
 padding:25px;
 border-radius:15px;
 color:white;
@@ -297,116 +415,62 @@ q6 = st.radio(
 interest_keywords = {
 
     "Technology": [
-        "technology",
-        "computer",
-        "software",
-        "web",
-        "it support",
-        "cyber",
-        "security",
-        "programming",
-        "testing",
-        "ui/ux",
-        "network",
-        "technical"
+        "technology", "computer", "software", "web",
+        "it support", "cyber", "security", "programming",
+        "testing", "ui/ux", "network", "technical"
     ],
 
     "Cybersecurity": [
-        "cyber",
-        "security",
-        "forensic",
-        "network",
-        "information security",
-        "cybercrime"
+        "cyber", "security", "forensic", "network",
+        "information security", "cybercrime"
     ],
 
     "Business": [
-        "business",
-        "marketing",
-        "management",
-        "human resources",
-        " hr ",
-        "administrative",
+        "business", "marketing", "management",
+        "human resources", " hr ", "administrative",
         "business analyst"
     ],
 
     "Teaching": [
-        "teacher",
-        "tutor",
-        "lecturer",
-        "teaching",
-        "education"
+        "teacher", "tutor", "lecturer", "teaching", "education"
     ],
 
     "Design": [
-        "design",
-        "graphic",
-        "photography",
-        "creative",
-        "visual",
-        "ui/ux"
+        "design", "graphic", "photography",
+        "creative", "visual", "ui/ux"
     ],
 
     "Healthcare": [
-        "health",
-        "medical",
-        "hospital",
-        "nurse",
-        "clinical"
+        "health", "medical", "hospital", "nurse", "clinical"
     ],
 
     "Finance": [
-        "finance",
-        "account",
-        "bank",
-        "financial",
-        "banking"
+        "finance", "account", "bank", "financial", "banking"
     ],
 
     "Law": [
-        "law",
-        "legal",
-        "forensic",
-        "investigation",
-        "police",
-        "criminal"
+        "law", "legal", "forensic", "investigation",
+        "police", "criminal"
     ],
 
     "Media": [
-        "journalist",
-        "content",
-        "writer",
-        "photographer",
-        "marketing",
-        "media",
-        "communication"
+        "journalist", "content", "writer", "photographer",
+        "marketing", "media", "communication"
     ],
 
     "Science": [
-        "science",
-        "research",
-        "laboratory",
-        "lab",
-        "medical research",
-        "forensic",
-        "analytical"
+        "science", "research", "laboratory", "lab",
+        "medical research", "forensic", "analytical"
     ],
 
     "Hospitality": [
-        "hotel",
-        "hospitality",
-        "event",
-        "tourism",
-        "customer service"
+        "hotel", "hospitality", "event",
+        "tourism", "customer service"
     ],
 
     "Government": [
-        "government",
-        "civil services",
-        "civil",
-        "public sector",
-        "police",
-        "revenue",
+        "government", "civil services", "civil",
+        "public sector", "police", "revenue",
         "government administration"
     ]
 }
@@ -429,35 +493,28 @@ def calculate_recommendations():
         learning = str(row["Learning"])
         jobs = str(row["Job Opportunities"])
 
-        # Use career-specific information for interest matching.
         career_text = (
             career + " " + learning + " " + jobs
         ).lower()
 
         skills_text = skills.lower()
 
-        # Find matching interest keywords.
         matched_keywords = [
             word for word in keywords
             if word in career_text
         ]
 
-        # Do not recommend unrelated careers.
         if not matched_keywords:
             continue
 
-        # Interest is the main scoring factor.
         score = 35 + min(len(matched_keywords) * 12, 36)
 
-        # Strongest skill bonus.
         if skill.lower() in skills_text:
             score += 12
 
-        # Assessment ability bonus.
         if q4.lower() in skills_text:
             score += 8
 
-        # Subject interest bonus.
         subject_keywords = {
             "Computer Science": [
                 "computer", "software", "web", "cyber", "technology"
@@ -496,7 +553,6 @@ def calculate_recommendations():
         if any(word in career_text for word in relevant_subjects):
             score += 10
 
-        # Preferred task bonus.
         task_keywords = {
             "Solving technical challenges": [
                 "cyber", "security", "software", "computer", "technical"
@@ -523,7 +579,6 @@ def calculate_recommendations():
         if any(word in career_text for word in relevant_tasks):
             score += 8
 
-        # Work preference bonus only.
         if work == "Work from home" and "freelance" in jobs.lower():
             score += 3
 
@@ -652,7 +707,6 @@ if result:
 
         selected_career = careers[0]
 
-        # ROADMAP
         st.subheader(f"🛣️ Career Roadmap — {selected_career}")
 
         try:
@@ -660,7 +714,6 @@ if result:
         except Exception as error:
             st.warning(f"Roadmap unavailable: {error}")
 
-        # LEARNING RESOURCES
         st.subheader(f"📚 Learning Resources — {selected_career}")
 
         try:
@@ -668,7 +721,6 @@ if result:
         except Exception as error:
             st.warning(f"Resources unavailable: {error}")
 
-        # SKILL GAP
         st.subheader("🔍 Skill Gap Analysis")
 
         row = career_data[
@@ -808,33 +860,28 @@ st.divider()
 st.subheader("💡 Career FAQs")
 
 with st.expander("How does CareerCompass AI recommend careers?"):
-
     st.write(
         "It compares your selected interest, skills and assessment "
         "answers with career information stored in the CSV database."
     )
 
 with st.expander("Do all careers require coding?"):
-
     st.write(
         "No. Many careers in media, business, teaching, "
         "healthcare and design do not require coding."
     )
 
 with st.expander("How can I improve my career skills?"):
-
     st.write(
         "Practice regularly, complete courses and gain practical experience."
     )
 
 with st.expander("Can students explore careers outside IT?"):
-
     st.write(
         "Yes. Students can explore many fields outside IT."
     )
 
 with st.expander("What should I learn as a fresher?"):
-
     st.write(
         "Start with communication, computer fundamentals "
         "and skills related to your chosen career."
