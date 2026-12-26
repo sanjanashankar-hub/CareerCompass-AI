@@ -1,15 +1,20 @@
 
 import streamlit as st
+st.image("logo.png.png", width=150)
 import pandas as pd
 import sqlite3
 from pathlib import Path
 from io import BytesIO
 from reportlab.pdfgen import canvas
 
-from recommendation import calculate_match
 from roadmap import show_roadmap
 from resources import show_resources
 from database import save_result, register_user, authenticate_user
+
+
+# --------------------------------------------------
+# PAGE CONFIGURATION
+# --------------------------------------------------
 
 st.set_page_config(
     page_title="CareerCompass AI",
@@ -17,11 +22,16 @@ st.set_page_config(
     layout="centered"
 )
 
-# LOGIN
+
+# --------------------------------------------------
+# LOGIN AND REGISTRATION
+# --------------------------------------------------
+
 if "logged_in" not in st.session_state:
     st.session_state.logged_in = False
 
 if not st.session_state.logged_in:
+
     st.title("🎓 CareerCompass AI")
     st.subheader("Student Login")
 
@@ -35,6 +45,7 @@ if not st.session_state.logged_in:
 
             if submit:
                 student = authenticate_user(username, password)
+
                 if student:
                     st.session_state.logged_in = True
                     st.session_state.logged_in_name = student
@@ -46,8 +57,13 @@ if not st.session_state.logged_in:
         with st.form("register_form"):
             new_name = st.text_input("Full Name")
             new_username = st.text_input("Create Username")
-            new_password = st.text_input("Create Password", type="password")
-            confirm = st.text_input("Confirm Password", type="password")
+            new_password = st.text_input(
+                "Create Password", type="password"
+            )
+            confirm = st.text_input(
+                "Confirm Password", type="password"
+            )
+
             submit = st.form_submit_button("Register")
 
             if submit:
@@ -57,12 +73,14 @@ if not st.session_state.logged_in:
                     success, message = register_user(
                         new_name, new_username, new_password
                     )
+
                     if success:
                         st.success(message + " Please login.")
                     else:
                         st.error(message)
 
     st.stop()
+
 
 st.sidebar.success(
     f"Welcome, {st.session_state.logged_in_name}!"
@@ -72,7 +90,11 @@ if st.sidebar.button("Logout"):
     st.session_state.logged_in = False
     st.rerun()
 
-# LOAD CSV
+
+# --------------------------------------------------
+# LOAD CAREER DATABASE
+# --------------------------------------------------
+
 DATA_FILE = Path(__file__).parent / "data" / "careers.csv"
 
 if not DATA_FILE.exists():
@@ -83,8 +105,11 @@ career_data = pd.read_csv(DATA_FILE)
 career_data.columns = career_data.columns.str.strip()
 
 required = [
-    "Career", "Qualification", "Skills",
-    "Learning", "Job Opportunities"
+    "Career",
+    "Qualification",
+    "Skills",
+    "Learning",
+    "Job Opportunities"
 ]
 
 if any(column not in career_data.columns for column in required):
@@ -98,10 +123,18 @@ career_data = career_data[career_data["Career"] != ""]
 if "career_result" not in st.session_state:
     st.session_state.career_result = None
 
+
+# --------------------------------------------------
 # HEADER
+# --------------------------------------------------
+
 st.markdown("""
-<div style="background:linear-gradient(135deg,#7C3AED,#4F46E5);
-padding:25px;border-radius:15px;color:white;text-align:center;">
+<div style="
+background:linear-gradient(135deg,#7C3AED,#4F46E5);
+padding:25px;
+border-radius:15px;
+color:white;
+text-align:center;">
 <h1 style="color:white;">Welcome to CareerCompass AI 🚀</h1>
 <p>Discover your strengths, explore career paths, and build your future.</p>
 </div>
@@ -111,48 +144,79 @@ st.title("🎓 AI Career Guidance")
 st.write("Find career options based on your interests and skills.")
 st.divider()
 
-# PROFILE
+
+# --------------------------------------------------
+# STUDENT PROFILE
+# --------------------------------------------------
+
 name = st.text_input("👤 Enter your name")
 
 education = st.selectbox(
     "🎓 What is your current educational qualification?",
     [
-        "Select qualification", "10th Pass", "12th Pass",
-        "Diploma", "Currently pursuing Degree",
-        "Graduate", "Postgraduate"
+        "Select qualification",
+        "10th Pass",
+        "12th Pass",
+        "Diploma",
+        "Currently pursuing Degree",
+        "Graduate",
+        "Postgraduate"
     ]
 )
 
 interest = st.selectbox(
     "💡 What are you interested in?",
     [
-        "Select an interest", "Technology", "Cybersecurity",
-        "Business", "Teaching", "Design", "Healthcare",
-        "Finance", "Law", "Media", "Science",
-        "Hospitality", "Government"
+        "Select an interest",
+        "Technology",
+        "Cybersecurity",
+        "Business",
+        "Teaching",
+        "Design",
+        "Healthcare",
+        "Finance",
+        "Law",
+        "Media",
+        "Science",
+        "Hospitality",
+        "Government"
     ]
 )
 
 skill = st.selectbox(
     "⭐ What is your strongest skill?",
     [
-        "Select a skill", "Communication", "Problem Solving",
-        "Creativity", "Leadership", "Technical Skills"
+        "Select a skill",
+        "Communication",
+        "Problem Solving",
+        "Creativity",
+        "Leadership",
+        "Technical Skills"
     ]
 )
 
 work = st.selectbox(
     "💼 What type of work do you prefer?",
-    ["Select work preference", "Work from home", "Office work", "Hybrid work"]
+    [
+        "Select work preference",
+        "Work from home",
+        "Office work",
+        "Hybrid work"
+    ]
 )
 
-# ASSESSMENT
+
+# --------------------------------------------------
+# CAREER ASSESSMENT
+# --------------------------------------------------
+
 st.subheader("🧠 Career Assessment")
 
 q1 = st.radio(
     "1. Which activity do you enjoy most?",
     [
-        "Solving problems", "Helping people",
+        "Solving problems",
+        "Helping people",
         "Creating designs and visuals",
         "Managing and organizing things",
         "Researching and discovering new things"
@@ -162,19 +226,26 @@ q1 = st.radio(
 q2 = st.radio(
     "2. Which subject interests you most?",
     [
-        "Computer Science", "Healthcare and Biology",
-        "Business and Management", "Finance and Accounting",
-        "Law and Society", "Arts and Design",
-        "Teaching and Education", "Science and Research",
-        "Media and Communication", "Hospitality and Tourism"
+        "Computer Science",
+        "Healthcare and Biology",
+        "Business and Management",
+        "Finance and Accounting",
+        "Law and Society",
+        "Arts and Design",
+        "Teaching and Education",
+        "Science and Research",
+        "Media and Communication",
+        "Hospitality and Tourism"
     ]
 )
 
 q3 = st.radio(
     "3. What type of task do you prefer?",
     [
-        "Working with computers", "Working with people",
-        "Creating new ideas", "Planning and managing",
+        "Working with computers",
+        "Working with people",
+        "Creating new ideas",
+        "Planning and managing",
         "Investigating and researching"
     ]
 )
@@ -182,8 +253,12 @@ q3 = st.radio(
 q4 = st.radio(
     "4. What is your strongest ability?",
     [
-        "Communication", "Creativity", "Problem Solving",
-        "Leadership", "Analytical Thinking", "Organization"
+        "Communication",
+        "Creativity",
+        "Problem Solving",
+        "Leadership",
+        "Analytical Thinking",
+        "Organization"
     ]
 )
 
@@ -202,173 +277,278 @@ q5 = st.radio(
 q6 = st.radio(
     "6. Which work environment do you prefer?",
     [
-        "Office", "Work from home", "Hybrid",
-        "Hospital or laboratory", "School or college",
+        "Office",
+        "Work from home",
+        "Hybrid",
+        "Hospital or laboratory",
+        "School or college",
         "Outdoor or field work"
     ]
 )
 
-# RECOMMENDATION ENGINE
+
+# --------------------------------------------------
+# RECOMMENDATION KEYWORDS
+# --------------------------------------------------
+
 interest_keywords = {
+
     "Technology": [
-        "technology", "computer", "software", "web", "it support",
-        "cyber", "security", "programming", "testing"
+        "technology",
+        "computer",
+        "software",
+        "web",
+        "it support",
+        "cyber",
+        "security",
+        "programming",
+        "testing",
+        "ui/ux",
+        "network",
+        "technical"
     ],
+
     "Cybersecurity": [
-        "cyber", "security", "forensic", "network", "information security"
+        "cyber",
+        "security",
+        "forensic",
+        "network",
+        "information security",
+        "cybercrime"
     ],
+
     "Business": [
-        "business", "marketing", "management", "hr", "administrative"
+        "business",
+        "marketing",
+        "management",
+        "human resources",
+        " hr ",
+        "administrative",
+        "business analyst"
     ],
+
     "Teaching": [
-        "teacher", "tutor", "lecturer", "teaching", "education"
+        "teacher",
+        "tutor",
+        "lecturer",
+        "teaching",
+        "education"
     ],
+
     "Design": [
-        "design", "graphic", "photography", "creative", "visual"
+        "design",
+        "graphic",
+        "photography",
+        "creative",
+        "visual",
+        "ui/ux"
     ],
+
     "Healthcare": [
-        "health", "medical", "hospital", "nurse", "clinical"
+        "health",
+        "medical",
+        "hospital",
+        "nurse",
+        "clinical"
     ],
+
     "Finance": [
-        "finance", "account", "bank", "financial", "data entry"
+        "finance",
+        "account",
+        "bank",
+        "financial",
+        "banking"
     ],
+
     "Law": [
-        "law", "legal", "forensic", "investigation"
+        "law",
+        "legal",
+        "forensic",
+        "investigation",
+        "police",
+        "criminal"
     ],
+
     "Media": [
-        "journalist", "content", "writer", "photographer",
-        "marketing", "media", "communication"
+        "journalist",
+        "content",
+        "writer",
+        "photographer",
+        "marketing",
+        "media",
+        "communication"
     ],
+
     "Science": [
-        "science", "research", "laboratory", "lab",
-        "medical", "forensic", "analytical", "data"
+        "science",
+        "research",
+        "laboratory",
+        "lab",
+        "medical research",
+        "forensic",
+        "analytical"
     ],
+
     "Hospitality": [
-        "hotel", "hospitality", "event", "tourism",
+        "hotel",
+        "hospitality",
+        "event",
+        "tourism",
         "customer service"
     ],
+
     "Government": [
-        "government", "civil", "officer", "administration"
+        "government",
+        "civil services",
+        "civil",
+        "public sector",
+        "police",
+        "revenue",
+        "government administration"
     ]
 }
 
+
+# --------------------------------------------------
+# RECOMMENDATION ENGINE
+# --------------------------------------------------
+
 def calculate_recommendations():
+
     results = []
 
+    keywords = interest_keywords.get(interest, [])
+
     for _, row in career_data.iterrows():
+
         career = str(row["Career"])
-        qualification = str(row["Qualification"])
         skills = str(row["Skills"])
         learning = str(row["Learning"])
         jobs = str(row["Job Opportunities"])
 
+        # Use career-specific information for interest matching.
         career_text = (
-            career + " " + qualification + " " +
-            skills + " " + learning + " " + jobs
+            career + " " + learning + " " + jobs
         ).lower()
 
-        keywords = interest_keywords.get(interest, [])
-        score = 0
+        skills_text = skills.lower()
 
-        for keyword in keywords:
-            if keyword in career_text:
-                score += 12
+        # Find matching interest keywords.
+        matched_keywords = [
+            word for word in keywords
+            if word in career_text
+        ]
 
-        if skill.lower() in career_text:
-            score += 15
+        # Do not recommend unrelated careers.
+        if not matched_keywords:
+            continue
 
-        if q4.lower() in career_text:
+        # Interest is the main scoring factor.
+        score = 35 + min(len(matched_keywords) * 12, 36)
+
+        # Strongest skill bonus.
+        if skill.lower() in skills_text:
+            score += 12
+
+        # Assessment ability bonus.
+        if q4.lower() in skills_text:
             score += 8
 
-        if q2 == "Science and Research" and any(
-            word in career_text for word in
-            ["research", "science", "laboratory", "lab", "forensic"]
-        ):
-            score += 15
+        # Subject interest bonus.
+        subject_keywords = {
+            "Computer Science": [
+                "computer", "software", "web", "cyber", "technology"
+            ],
+            "Healthcare and Biology": [
+                "health", "medical", "hospital", "clinical"
+            ],
+            "Business and Management": [
+                "business", "management", "marketing", "hr"
+            ],
+            "Finance and Accounting": [
+                "finance", "account", "bank", "financial"
+            ],
+            "Law and Society": [
+                "law", "legal", "police", "investigation"
+            ],
+            "Arts and Design": [
+                "design", "graphic", "photography", "visual"
+            ],
+            "Teaching and Education": [
+                "teacher", "tutor", "lecturer", "education"
+            ],
+            "Science and Research": [
+                "research", "science", "laboratory", "forensic"
+            ],
+            "Media and Communication": [
+                "media", "communication", "writing", "journalist"
+            ],
+            "Hospitality and Tourism": [
+                "hotel", "hospitality", "tourism", "event"
+            ]
+        }
 
-        if q2 == "Media and Communication" and any(
-            word in career_text for word in
-            ["media", "communication", "writing", "content", "journalist"]
-        ):
-            score += 15
+        relevant_subjects = subject_keywords.get(q2, [])
 
-        if q2 == "Arts and Design" and any(
-            word in career_text for word in
-            ["design", "graphic", "photography", "visual"]
-        ):
-            score += 15
-
-        if q2 == "Business and Management" and any(
-            word in career_text for word in
-            ["business", "management", "marketing", "hr"]
-        ):
-            score += 15
-
-        if q2 == "Healthcare and Biology" and any(
-            word in career_text for word in
-            ["health", "medical", "hospital", "nurse"]
-        ):
-            score += 15
-
-        if q2 == "Computer Science" and any(
-            word in career_text for word in
-            ["computer", "software", "web", "cyber", "it"]
-        ):
-            score += 15
-
-        if q5 == "Designing and creating content" and any(
-            word in career_text for word in
-            ["design", "content", "writing", "photography", "media"]
-        ):
+        if any(word in career_text for word in relevant_subjects):
             score += 10
 
-        if q5 == "Researching and investigating" and any(
-            word in career_text for word in
-            ["research", "forensic", "investigation", "science"]
-        ):
-            score += 10
+        # Preferred task bonus.
+        task_keywords = {
+            "Solving technical challenges": [
+                "cyber", "security", "software", "computer", "technical"
+            ],
+            "Helping and caring for people": [
+                "health", "medical", "teacher", "care"
+            ],
+            "Designing and creating content": [
+                "design", "content", "writing", "photography", "media"
+            ],
+            "Managing businesses and finances": [
+                "business", "finance", "marketing", "account", "management"
+            ],
+            "Teaching and guiding others": [
+                "teacher", "tutor", "lecturer", "education"
+            ],
+            "Researching and investigating": [
+                "research", "forensic", "investigation", "science"
+            ]
+        }
 
-        if q5 == "Managing businesses and finances" and any(
-            word in career_text for word in
-            ["business", "finance", "marketing", "account", "management"]
-        ):
-            score += 10
+        relevant_tasks = task_keywords.get(q5, [])
 
-        if q5 == "Teaching and guiding others" and any(
-            word in career_text for word in
-            ["teacher", "tutor", "lecturer", "education"]
-        ):
-            score += 10
+        if any(word in career_text for word in relevant_tasks):
+            score += 8
 
-        if q5 == "Solving technical challenges" and any(
-            word in career_text for word in
-            ["cyber", "security", "software", "computer", "technical"]
-        ):
-            score += 10
-
+        # Work preference bonus only.
         if work == "Work from home" and "freelance" in jobs.lower():
-            score += 5
+            score += 3
 
-        if work == "Office work" and any(
-            word in jobs.lower() for word in ["offices", "companies", "banks"]
+        elif work == "Office work" and any(
+            word in jobs.lower()
+            for word in ["offices", "companies", "banks", "government"]
         ):
-            score += 5
+            score += 3
 
-        if work == "Hybrid work" and any(
-            word in jobs.lower() for word in ["companies", "it companies"]
+        elif work == "Hybrid work" and any(
+            word in jobs.lower()
+            for word in ["companies", "it companies"]
         ):
-            score += 5
+            score += 3
 
         results.append((career, min(score, 100)))
 
     results.sort(key=lambda item: item[1], reverse=True)
 
-    # Always show available careers if no strong keyword match exists.
     return results[:5]
 
 
-# GENERATE GUIDANCE
+# --------------------------------------------------
+# GENERATE CAREER GUIDANCE
+# --------------------------------------------------
+
 if st.button("🔍 Get Career Guidance", type="primary"):
+
     if (
         not name.strip()
         or education == "Select qualification"
@@ -379,7 +559,8 @@ if st.button("🔍 Get Career Guidance", type="primary"):
         st.warning("Please complete all profile fields.")
 
     else:
-        score = sum([2, 2, 2, 2, 2, 2])
+
+        assessment_score = 12
 
         recommendations = calculate_recommendations()
 
@@ -389,7 +570,7 @@ if st.button("🔍 Get Career Guidance", type="primary"):
             "interest": interest,
             "skill": skill,
             "work": work,
-            "score": score,
+            "score": assessment_score,
             "q1": q1,
             "q2": q2,
             "q3": q3,
@@ -400,17 +581,31 @@ if st.button("🔍 Get Career Guidance", type="primary"):
         }
 
         try:
-            save_result(name.strip(), interest, skill, work, score)
+            save_result(
+                name.strip(),
+                interest,
+                skill,
+                work,
+                assessment_score
+            )
         except Exception as error:
             st.warning(f"Database saving issue: {error}")
 
+
+# --------------------------------------------------
 # DISPLAY RESULTS
+# --------------------------------------------------
+
 result = st.session_state.career_result
 
 if result:
-    st.success(f"Hello {result['name']}! Here are your career options.")
+
+    st.success(
+        f"Hello {result['name']}! Here are your career options."
+    )
 
     st.subheader("👤 Your Career Profile")
+
     st.write("**Name:**", result["name"])
     st.write("**Educational Qualification:**", result["education"])
     st.write("**Interest:**", result["interest"])
@@ -423,50 +618,73 @@ if result:
 
     st.subheader("🎯 Recommended Career Options")
 
-    for career, match in recommendations:
-        st.write(f"✅ **{career}** — {match}% Match")
-        st.progress(match)
+    if recommendations:
 
-    st.subheader("📚 Career Details")
+        for career, match in recommendations:
+            st.write(f"✅ **{career}** — {match}% Match")
+            st.progress(match)
 
-    for career in careers:
-        row = career_data[career_data["Career"] == career].iloc[0]
-
-        st.markdown(f"### 💼 {career}")
-        st.write("🎓 **Qualification:**", row["Qualification"])
-        st.write("🛠️ **Skills:**", row["Skills"])
-        st.write("📖 **What to Learn:**", row["Learning"])
-        st.write("🏢 **Job Opportunities:**", row["Job Opportunities"])
-        st.divider()
+    else:
+        st.warning(
+            "No matching careers were found for this interest. "
+            "Please add relevant careers to careers.csv."
+        )
 
     if careers:
+
+        st.subheader("📚 Career Details")
+
+        for career in careers:
+
+            row = career_data[
+                career_data["Career"] == career
+            ].iloc[0]
+
+            st.markdown(f"### 💼 {career}")
+            st.write("🎓 **Qualification:**", row["Qualification"])
+            st.write("🛠️ **Skills:**", row["Skills"])
+            st.write("📖 **What to Learn:**", row["Learning"])
+            st.write("🏢 **Job Opportunities:**", row["Job Opportunities"])
+            st.divider()
+
         selected_career = careers[0]
 
+        # ROADMAP
         st.subheader(f"🛣️ Career Roadmap — {selected_career}")
+
         try:
             show_roadmap(selected_career)
         except Exception as error:
             st.warning(f"Roadmap unavailable: {error}")
 
+        # LEARNING RESOURCES
         st.subheader(f"📚 Learning Resources — {selected_career}")
+
         try:
             show_resources(selected_career)
         except Exception as error:
             st.warning(f"Resources unavailable: {error}")
 
+        # SKILL GAP
         st.subheader("🔍 Skill Gap Analysis")
 
-        row = career_data[career_data["Career"] == selected_career].iloc[0]
+        row = career_data[
+            career_data["Career"] == selected_career
+        ].iloc[0]
+
         required_skills = [
-            item.strip() for item in str(row["Skills"]).split(";")
+            item.strip()
+            for item in str(row["Skills"]).split(";")
         ]
 
         for item in required_skills:
+
             if item.lower() in result["skill"].lower():
                 st.success(f"✅ {item}")
             else:
                 st.warning(f"⚠️ {item} — needs improvement")
 
+    # SKILL GRAPH
     st.subheader("📊 Skill Graph")
 
     skill_scores = {
@@ -476,9 +694,12 @@ if result:
         "Research": 60,
         "Analytical Thinking": 70
     }
+
     skill_scores[result["skill"]] = 85
+
     st.bar_chart(skill_scores)
 
+    # PROGRESS TRACKER
     st.subheader("📈 Progress Tracker")
 
     completed = st.multiselect(
@@ -493,9 +714,11 @@ if result:
     )
 
     progress = len(completed) / 5
+
     st.progress(progress)
     st.write(f"Learning Progress: {int(progress * 100)}%")
 
+    # CAREER COMPARISON
     st.subheader("⚖️ Compare Careers")
 
     selected_comparison = st.multiselect(
@@ -505,9 +728,11 @@ if result:
     )
 
     if selected_comparison:
+
         comparison = career_data[
             career_data["Career"].isin(selected_comparison)
         ]
+
         st.dataframe(
             comparison[required],
             use_container_width=True,
@@ -518,6 +743,7 @@ if result:
     st.subheader("📄 Career Report")
 
     if st.button("📥 Generate Career Report"):
+
         buffer = BytesIO()
         pdf = canvas.Canvas(buffer)
 
@@ -525,6 +751,7 @@ if result:
         pdf.drawString(50, 800, "CAREERCOMPASS AI REPORT")
 
         pdf.setFont("Helvetica", 11)
+
         lines = [
             f"Name: {result['name']}",
             f"Qualification: {result['education']}",
@@ -536,15 +763,22 @@ if result:
         ]
 
         y = 760
+
         for line in lines:
             pdf.drawString(50, y, line[:90])
             y -= 25
 
         for career, match in recommendations:
+
             if y < 60:
                 pdf.showPage()
+                pdf.setFont("Helvetica", 11)
                 y = 800
-            pdf.drawString(50, y, f"{career} - {match}% match")
+
+            pdf.drawString(
+                50, y, f"{career} - {match}% match"
+            )
+
             y -= 22
 
         pdf.save()
@@ -558,50 +792,98 @@ if result:
         )
 
 else:
-    st.info("Complete your profile and click Get Career Guidance.")
+    st.info(
+        "Complete your profile and click Get Career Guidance."
+    )
 
-# FAQ
+
+# --------------------------------------------------
+# CAREER FAQs
+# --------------------------------------------------
+
 st.divider()
 st.subheader("💡 Career FAQs")
 
 with st.expander("How does CareerCompass AI recommend careers?"):
+
     st.write(
-        "It compares your interests, skills and assessment answers "
-        "with career information stored in the CSV database."
+        "It compares your selected interest, skills and assessment "
+        "answers with career information stored in the CSV database."
     )
 
 with st.expander("Do all careers require coding?"):
-    st.write("No. Many careers in media, business, teaching, healthcare and design do not require coding.")
+
+    st.write(
+        "No. Many careers in media, business, teaching, "
+        "healthcare and design do not require coding."
+    )
 
 with st.expander("How can I improve my career skills?"):
-    st.write("Practice regularly, complete courses and gain practical experience.")
+
+    st.write(
+        "Practice regularly, complete courses and gain practical experience."
+    )
 
 with st.expander("Can students explore careers outside IT?"):
-    st.write("Yes. Students can explore many fields outside IT.")
+
+    st.write(
+        "Yes. Students can explore many fields outside IT."
+    )
 
 with st.expander("What should I learn as a fresher?"):
-    st.write("Start with communication, computer fundamentals and skills related to your chosen career.")
 
-# ADMIN
+    st.write(
+        "Start with communication, computer fundamentals "
+        "and skills related to your chosen career."
+    )
+
+
+# --------------------------------------------------
+# ADMIN DASHBOARD
+# --------------------------------------------------
+
 with st.expander("Admin - View Saved Results"):
-    admin_password = st.text_input("Enter Admin Password", type="password")
+
+    admin_password = st.text_input(
+        "Enter Admin Password",
+        type="password"
+    )
 
     try:
-        configured_password = st.secrets.get("admin_password", None)
+        configured_password = st.secrets.get(
+            "admin_password", None
+        )
     except Exception:
         configured_password = None
 
     if not configured_password:
-        st.info("Configure admin_password in Streamlit secrets to enable admin access.")
+
+        st.info(
+            "Configure admin_password in Streamlit secrets "
+            "to enable admin access."
+        )
 
     elif admin_password == configured_password:
+
         try:
             connection = sqlite3.connect("career_guidance.db")
-            data = pd.read_sql_query("SELECT * FROM users", connection)
+
+            data = pd.read_sql_query(
+                "SELECT * FROM users",
+                connection
+            )
+
             connection.close()
-            st.dataframe(data, use_container_width=True)
+
+            st.dataframe(
+                data,
+                use_container_width=True
+            )
+
         except Exception as error:
-            st.error(f"Could not load saved results: {error}")
+            st.error(
+                f"Could not load saved results: {error}"
+            )
 
     elif admin_password:
         st.error("Incorrect password")
