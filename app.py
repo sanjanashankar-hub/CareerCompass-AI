@@ -23,6 +23,186 @@ st.set_page_config(
 
 
 # --------------------------------------------------
+# COMMON FONT AND COLOUR THEME
+# --------------------------------------------------
+
+def apply_theme():
+
+    st.markdown("""
+    <style>
+
+    /* BACKGROUND */
+    .stApp {
+        background:
+            radial-gradient(circle at 15% 20%, #087e8b 0%, transparent 40%),
+            radial-gradient(circle at 85% 80%, #174a70 0%, transparent 40%),
+            linear-gradient(135deg, #061629, #102b46, #071b2e) !important;
+        background-attachment: fixed;
+    }
+
+    [data-testid="stHeader"] {
+        background: transparent !important;
+    }
+
+    /* MAIN HEADINGS */
+    h1, .stApp h1 {
+        color: #38d9c5 !important;
+        font-size: 42px !important;
+        font-weight: 800 !important;
+    }
+
+    h2, .stApp h2 {
+        color: #38d9c5 !important;
+        font-size: 34px !important;
+        font-weight: 750 !important;
+    }
+
+    h3, .stApp h3 {
+        color: #70cfff !important;
+        font-size: 27px !important;
+        font-weight: 700 !important;
+    }
+
+    /* NORMAL TEXT */
+    .stMarkdown p,
+    .stMarkdown li,
+    [data-testid="stMarkdownContainer"] p,
+    [data-testid="stText"] p,
+    .stCaption,
+    .stApp p {
+        color: #c5d9eb !important;
+        font-size: 20px !important;
+        line-height: 1.6 !important;
+    }
+
+    /* LABELS */
+    .stApp label,
+    [data-testid="stWidgetLabel"] p,
+    [data-testid="stWidgetLabel"] label,
+    .stApp [data-testid="stMarkdownContainer"] strong {
+        color: #70cfff !important;
+        font-size: 19px !important;
+        font-weight: 600 !important;
+    }
+
+    /* INPUT BOXES */
+    .stApp input,
+    .stApp textarea {
+        background-color: #102b46 !important;
+        color: #c5e8ff !important;
+        font-size: 19px !important;
+        min-height: 45px !important;
+    }
+
+    /* DROPDOWNS */
+    [data-baseweb="select"] {
+        font-size: 19px !important;
+    }
+
+    [data-baseweb="select"] > div {
+        background-color: #102b46 !important;
+        border: 1px solid #38bfc5 !important;
+        min-height: 48px !important;
+    }
+
+    [data-baseweb="select"] span {
+        color: #c5e8ff !important;
+        font-size: 18px !important;
+    }
+
+    /* RADIO BUTTONS AND CHECKBOXES */
+    [data-testid="stRadio"] label,
+    [data-testid="stCheckbox"] label {
+        color: #c5d9eb !important;
+        font-size: 19px !important;
+    }
+
+    [data-testid="stRadio"] p,
+    [data-testid="stCheckbox"] p {
+        color: #c5d9eb !important;
+        font-size: 19px !important;
+    }
+
+    /* BUTTONS */
+    .stButton button,
+    .stDownloadButton button,
+    .stFormSubmitButton button {
+        background-color: #38d9c5 !important;
+        color: #061629 !important;
+        border: 2px solid #38d9c5 !important;
+        border-radius: 12px !important;
+        font-size: 19px !important;
+        font-weight: 800 !important;
+        min-height: 52px !important;
+        padding: 12px 25px !important;
+    }
+
+    .stButton button:hover,
+    .stDownloadButton button:hover,
+    .stFormSubmitButton button:hover {
+        background-color: #70cfff !important;
+        color: #061629 !important;
+        border-color: #f5c451 !important;
+    }
+
+    /* TABS */
+    [data-baseweb="tab"] {
+        color: #70cfff !important;
+        font-size: 19px !important;
+    }
+
+    /* EXPANDERS */
+    [data-testid="stExpander"] {
+        background: rgba(17, 67, 88, 0.45) !important;
+        border: 1px solid #267c91 !important;
+        border-radius: 12px !important;
+    }
+
+    [data-testid="stExpander"] summary {
+        color: #70cfff !important;
+        font-size: 19px !important;
+    }
+
+    /* SIDEBAR */
+    [data-testid="stSidebar"] {
+        background-color: #0a2238 !important;
+    }
+
+    [data-testid="stSidebar"] p,
+    [data-testid="stSidebar"] label {
+        color: #b9e5f5 !important;
+        font-size: 18px !important;
+    }
+
+    /* PROGRESS BAR */
+    [data-testid="stProgressBar"] > div > div {
+        background-color: #38d9c5 !important;
+    }
+
+    /* ALERTS */
+    [data-testid="stAlert"] p {
+        font-size: 18px !important;
+    }
+
+    /* FORM CONTAINER */
+    [data-testid="stForm"] {
+        background: rgba(17, 67, 88, 0.45) !important;
+        padding: 25px !important;
+        border-radius: 18px !important;
+        border: 1px solid #267c91 !important;
+    }
+
+    /* DATA TABLE */
+    [data-testid="stDataFrame"] {
+        border: 1px solid #267c91 !important;
+        border-radius: 10px !important;
+    }
+
+    </style>
+    """, unsafe_allow_html=True)
+
+
+# --------------------------------------------------
 # LOGIN AND REGISTRATION
 # --------------------------------------------------
 
@@ -31,43 +211,12 @@ if "logged_in" not in st.session_state:
 
 if not st.session_state.logged_in:
 
-    # LOGIN PAGE BACKGROUND
-    st.markdown("""
-    <style>
-    .stApp {
-        background:
-            radial-gradient(circle at 15% 20%, #087e8b 0%, transparent 40%),
-            radial-gradient(circle at 85% 80%, #174a70 0%, transparent 40%),
-            linear-gradient(135deg, #061629, #102b46, #071b2e) !important;
-        background-attachment: fixed;
-        min-height: 100vh;
-    }
+    apply_theme()
 
-    [data-testid="stHeader"] {
-        background: transparent;
-    }
-
-    [data-testid="stForm"] {
-        background: rgba(255, 255, 255, 0.08);
-        padding: 20px;
-        border-radius: 15px;
-        border: 1px solid rgba(255,255,255,0.15);
-    }
-
-    [data-testid="stMarkdownContainer"] h1,
-    [data-testid="stMarkdownContainer"] h2,
-    [data-testid="stMarkdownContainer"] h3 {
-        color: white;
-    }
-    </style>
-    """, unsafe_allow_html=True)
-
-    # CENTERED LOGO
     logo_path = Path(__file__).parent / "logo.png.png"
 
     if logo_path.exists():
         col1, col2, col3 = st.columns([1, 3, 1])
-
         with col2:
             st.image(str(logo_path), width=350)
 
@@ -79,10 +228,7 @@ if not st.session_state.logged_in:
     with tab1:
         with st.form("login_form"):
             username = st.text_input("Username")
-            password = st.text_input(
-                "Password",
-                type="password"
-            )
+            password = st.text_input("Password", type="password")
 
             submit = st.form_submit_button("Login")
 
@@ -101,23 +247,14 @@ if not st.session_state.logged_in:
         with st.form("register_form"):
             new_name = st.text_input("Full Name")
             new_username = st.text_input("Create Username")
-
-            new_password = st.text_input(
-                "Create Password",
-                type="password"
-            )
-
-            confirm = st.text_input(
-                "Confirm Password",
-                type="password"
-            )
+            new_password = st.text_input("Create Password", type="password")
+            confirm = st.text_input("Confirm Password", type="password")
 
             submit = st.form_submit_button("Register")
 
             if submit:
                 if new_password != confirm:
                     st.error("Passwords do not match.")
-
                 else:
                     success, message = register_user(
                         new_name,
@@ -134,68 +271,10 @@ if not st.session_state.logged_in:
 
 
 # --------------------------------------------------
-# DASHBOARD COLOUR THEME
-# This runs only after login.
+# DASHBOARD THEME
 # --------------------------------------------------
 
-st.markdown("""
-<style>
-.stApp {
-    background: linear-gradient(
-        135deg,
-        #071b2e,
-        #102b46,
-        #092536
-    ) !important;
-    background-attachment: fixed;
-}
-
-[data-testid="stHeader"] {
-    background: transparent;
-}
-
-h1, h2 {
-    color: #38d9c5 !important;
-}
-
-h3 {
-    color: #70cfff !important;
-}
-
-p, label {
-    color: #f0f6fc;
-}
-
-.stButton > button,
-.stDownloadButton > button,
-.stFormSubmitButton > button {
-    background: #078f91;
-    color: white;
-    border: 1px solid #38d9c5;
-    border-radius: 10px;
-    font-weight: bold;
-}
-
-.stButton > button:hover,
-.stDownloadButton > button:hover,
-.stFormSubmitButton > button:hover {
-    background: #0b6678;
-    color: white;
-    border-color: #f5c451;
-}
-
-[data-testid="stExpander"] {
-    background: rgba(17, 67, 88, 0.35);
-    border: 1px solid #267c91;
-    border-radius: 12px;
-}
-
-[data-testid="stProgressBar"] > div > div {
-    background-color: #38d9c5;
-}
-
-</style>
-""", unsafe_allow_html=True)
+apply_theme()
 
 
 # --------------------------------------------------
@@ -252,12 +331,15 @@ if "career_result" not in st.session_state:
 st.markdown("""
 <div style="
 background:linear-gradient(135deg,#087e8b,#123f65,#b58a27);
-padding:25px;
-border-radius:15px;
-color:white;
+padding:30px;
+border-radius:18px;
 text-align:center;">
-<h1 style="color:white;">Welcome to CareerCompass AI 🚀</h1>
-<p>Discover your strengths, explore career paths, and build your future.</p>
+<h1 style="color:#c5e8ff !important; font-size:42px !important;">
+Welcome to CareerCompass AI 🚀
+</h1>
+<p style="color:#c5e8ff !important; font-size:21px !important;">
+Discover your strengths, explore career paths, and build your future.
+</p>
 </div>
 """, unsafe_allow_html=True)
 
@@ -413,61 +495,49 @@ q6 = st.radio(
 # --------------------------------------------------
 
 interest_keywords = {
-
     "Technology": [
         "technology", "computer", "software", "web",
         "it support", "cyber", "security", "programming",
         "testing", "ui/ux", "network", "technical"
     ],
-
     "Cybersecurity": [
         "cyber", "security", "forensic", "network",
         "information security", "cybercrime"
     ],
-
     "Business": [
         "business", "marketing", "management",
         "human resources", " hr ", "administrative",
         "business analyst"
     ],
-
     "Teaching": [
         "teacher", "tutor", "lecturer", "teaching", "education"
     ],
-
     "Design": [
         "design", "graphic", "photography",
         "creative", "visual", "ui/ux"
     ],
-
     "Healthcare": [
         "health", "medical", "hospital", "nurse", "clinical"
     ],
-
     "Finance": [
         "finance", "account", "bank", "financial", "banking"
     ],
-
     "Law": [
         "law", "legal", "forensic", "investigation",
         "police", "criminal"
     ],
-
     "Media": [
         "journalist", "content", "writer", "photographer",
         "marketing", "media", "communication"
     ],
-
     "Science": [
         "science", "research", "laboratory", "lab",
         "medical research", "forensic", "analytical"
     ],
-
     "Hospitality": [
         "hotel", "hospitality", "event",
         "tourism", "customer service"
     ],
-
     "Government": [
         "government", "civil services", "civil",
         "public sector", "police", "revenue",
@@ -483,8 +553,29 @@ interest_keywords = {
 def calculate_recommendations():
 
     results = []
-
     keywords = interest_keywords.get(interest, [])
+
+    subject_keywords = {
+        "Computer Science": ["computer", "software", "web", "cyber", "technology"],
+        "Healthcare and Biology": ["health", "medical", "hospital", "clinical"],
+        "Business and Management": ["business", "management", "marketing", "hr"],
+        "Finance and Accounting": ["finance", "account", "bank", "financial"],
+        "Law and Society": ["law", "legal", "police", "investigation"],
+        "Arts and Design": ["design", "graphic", "photography", "visual"],
+        "Teaching and Education": ["teacher", "tutor", "lecturer", "education"],
+        "Science and Research": ["research", "science", "laboratory", "forensic"],
+        "Media and Communication": ["media", "communication", "writing", "journalist"],
+        "Hospitality and Tourism": ["hotel", "hospitality", "tourism", "event"]
+    }
+
+    task_keywords = {
+        "Solving technical challenges": ["cyber", "security", "software", "computer", "technical"],
+        "Helping and caring for people": ["health", "medical", "teacher", "care"],
+        "Designing and creating content": ["design", "content", "writing", "photography", "media"],
+        "Managing businesses and finances": ["business", "finance", "marketing", "account", "management"],
+        "Teaching and guiding others": ["teacher", "tutor", "lecturer", "education"],
+        "Researching and investigating": ["research", "forensic", "investigation", "science"]
+    }
 
     for _, row in career_data.iterrows():
 
@@ -493,15 +584,11 @@ def calculate_recommendations():
         learning = str(row["Learning"])
         jobs = str(row["Job Opportunities"])
 
-        career_text = (
-            career + " " + learning + " " + jobs
-        ).lower()
-
+        career_text = (career + " " + learning + " " + jobs).lower()
         skills_text = skills.lower()
 
         matched_keywords = [
-            word for word in keywords
-            if word in career_text
+            word for word in keywords if word in career_text
         ]
 
         if not matched_keywords:
@@ -515,68 +602,10 @@ def calculate_recommendations():
         if q4.lower() in skills_text:
             score += 8
 
-        subject_keywords = {
-            "Computer Science": [
-                "computer", "software", "web", "cyber", "technology"
-            ],
-            "Healthcare and Biology": [
-                "health", "medical", "hospital", "clinical"
-            ],
-            "Business and Management": [
-                "business", "management", "marketing", "hr"
-            ],
-            "Finance and Accounting": [
-                "finance", "account", "bank", "financial"
-            ],
-            "Law and Society": [
-                "law", "legal", "police", "investigation"
-            ],
-            "Arts and Design": [
-                "design", "graphic", "photography", "visual"
-            ],
-            "Teaching and Education": [
-                "teacher", "tutor", "lecturer", "education"
-            ],
-            "Science and Research": [
-                "research", "science", "laboratory", "forensic"
-            ],
-            "Media and Communication": [
-                "media", "communication", "writing", "journalist"
-            ],
-            "Hospitality and Tourism": [
-                "hotel", "hospitality", "tourism", "event"
-            ]
-        }
-
-        relevant_subjects = subject_keywords.get(q2, [])
-
-        if any(word in career_text for word in relevant_subjects):
+        if any(word in career_text for word in subject_keywords.get(q2, [])):
             score += 10
 
-        task_keywords = {
-            "Solving technical challenges": [
-                "cyber", "security", "software", "computer", "technical"
-            ],
-            "Helping and caring for people": [
-                "health", "medical", "teacher", "care"
-            ],
-            "Designing and creating content": [
-                "design", "content", "writing", "photography", "media"
-            ],
-            "Managing businesses and finances": [
-                "business", "finance", "marketing", "account", "management"
-            ],
-            "Teaching and guiding others": [
-                "teacher", "tutor", "lecturer", "education"
-            ],
-            "Researching and investigating": [
-                "research", "forensic", "investigation", "science"
-            ]
-        }
-
-        relevant_tasks = task_keywords.get(q5, [])
-
-        if any(word in career_text for word in relevant_tasks):
+        if any(word in career_text for word in task_keywords.get(q5, [])):
             score += 8
 
         if work == "Work from home" and "freelance" in jobs.lower():
@@ -619,7 +648,6 @@ if st.button("🔍 Get Career Guidance", type="primary"):
     else:
 
         assessment_score = 12
-
         recommendations = calculate_recommendations()
 
         st.session_state.career_result = {
@@ -677,11 +705,9 @@ if result:
     st.subheader("🎯 Recommended Career Options")
 
     if recommendations:
-
         for career, match in recommendations:
             st.write(f"✅ **{career}** — {match}% Match")
             st.progress(match)
-
     else:
         st.warning(
             "No matching careers were found for this interest. "
@@ -751,7 +777,6 @@ if result:
     }
 
     skill_scores[result["skill"]] = 85
-
     st.bar_chart(skill_scores)
 
     # PROGRESS TRACKER
@@ -830,10 +855,7 @@ if result:
                 pdf.setFont("Helvetica", 11)
                 y = 800
 
-            pdf.drawString(
-                50, y, f"{career} - {match}% match"
-            )
-
+            pdf.drawString(50, y, f"{career} - {match}% match")
             y -= 22
 
         pdf.save()
@@ -931,9 +953,7 @@ with st.expander("Admin - View Saved Results"):
             )
 
         except Exception as error:
-            st.error(
-                f"Could not load saved results: {error}"
-            )
+            st.error(f"Could not load saved results: {error}")
 
     elif admin_password:
         st.error("Incorrect password")
