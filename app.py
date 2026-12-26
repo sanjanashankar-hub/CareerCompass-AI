@@ -1,6 +1,9 @@
 
 import streamlit as st
-st.image("logo.png.png", width=150)
+col1, col2, col3 = st.columns([1, 3, 1])
+
+with col2:
+    st.image("logo.png.png", width=350)
 import pandas as pd
 import sqlite3
 from pathlib import Path
