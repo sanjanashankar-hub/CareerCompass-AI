@@ -4,6 +4,7 @@ import pandas as pd
 import sqlite3
 from pathlib import Path
 from io import BytesIO
+from datetime import date
 from reportlab.pdfgen import canvas
 
 
@@ -493,55 +494,56 @@ q6 = st.radio(
 # --------------------------------------------------
 
 interest_keywords = {
-    "Technology": [
-        "technology", "computer", "software", "web",
-        "it support", "cyber", "security", "programming",
-        "testing", "ui/ux", "network", "technical"
-    ],
-    "Cybersecurity": [
-        "cyber", "security", "forensic", "network",
-        "information security", "cybercrime"
-    ],
-    "Business": [
-        "business", "marketing", "management",
-        "human resources", " hr ", "administrative",
-        "business analyst"
-    ],
-    "Teaching": [
-        "teacher", "tutor", "lecturer", "teaching", "education"
-    ],
-    "Design": [
-        "design", "graphic", "photography",
-        "creative", "visual", "ui/ux"
-    ],
-    "Healthcare": [
-        "health", "medical", "hospital", "nurse", "clinical"
-    ],
-    "Finance": [
-        "finance", "account", "bank", "financial", "banking"
-    ],
-    "Law": [
-        "law", "legal", "forensic", "investigation",
-        "police", "criminal"
-    ],
-    "Media": [
-        "journalist", "content", "writer", "photographer",
-        "marketing", "media", "communication"
-    ],
-    "Science": [
-        "science", "research", "laboratory", "lab",
-        "medical research", "forensic", "analytical"
-    ],
-    "Hospitality": [
-        "hotel", "hospitality", "event",
-        "tourism", "customer service"
-    ],
-    "Government": [
-        "government", "civil services", "civil",
-        "public sector", "police", "revenue",
-        "government administration"
-    ]
+    "Technology": ["computer", "software", "web", "it support", "programming", "testing", "ui/ux", "network", "technical"],
+    "Cybersecurity": ["cybersecurity", "security", "cyber forensics", "digital forensics", "network security", "cybercrime"],
+    "Business": ["business", "marketing", "management", "human resources", "hr executive", "business analyst", "administrative assistant"],
+    "Teaching": ["teacher", "tutor", "lecturer"],
+    "Design": ["design", "graphic", "photography", "ui/ux", "web designer"],
+    "Healthcare": ["healthcare", "medical", "health information", "hospital", "medical coder"],
+    "Finance": ["finance", "account", "bank", "banking"],
+    # Law is intentionally limited to legal careers. Police and cyber-forensics roles
+    # belong to government/law-enforcement and cybersecurity, not legal practice.
+    "Law": ["legal assistant", "paralegal", "lawyer", "legal research", "law clerk"],
+    "Media": ["journalist", "content writer", "photographer", "media"],
+    "Science": ["science", "research", "laboratory", "lab", "health information"],
+    "Hospitality": ["hotel", "hospitality", "tourism", "event"],
+    "Government": ["government", "civil services", "public sector", "police", "revenue", "administrative assistant"]
 }
+
+
+def _education_level(value):
+    value = str(value).lower()
+    if "postgraduate" in value:
+        return 4
+    if "graduate" in value:
+        return 3
+    if "pursuing degree" in value:
+        return 2
+    if "diploma" in value:
+        return 2
+    if "12th" in value:
+        return 1
+    if "10th" in value:
+        return 0
+    return 0
+
+
+def _qualification_score(education_value, qualification_text):
+    current = _education_level(education_value)
+    required_text = str(qualification_text).lower()
+
+    # Prefer roles that accept the student's current qualification.
+    if "12th pass" in required_text and current >= 1:
+        return 12
+    if "any degree" in required_text or "recognized degree" in required_text or "graduation" in required_text:
+        return 8 if current >= 3 else -12
+    if "postgraduate" in required_text or "postgraduate degree" in required_text:
+        return 8 if current >= 4 else -18
+    if "ll.b" in required_text or "law degree" in required_text:
+        return 8 if current >= 3 else -18
+    if "degree" in required_text or "bca" in required_text or "b.sc" in required_text or "bba" in required_text or "b.com" in required_text:
+        return 6 if current >= 3 else -8
+    return 0
 
 
 # --------------------------------------------------
@@ -549,16 +551,15 @@ interest_keywords = {
 # --------------------------------------------------
 
 def calculate_recommendations():
-
     results = []
     keywords = interest_keywords.get(interest, [])
 
     subject_keywords = {
-        "Computer Science": ["computer", "software", "web", "cyber", "technology"],
+        "Computer Science": ["computer", "software", "web", "cyber", "technology", "network"],
         "Healthcare and Biology": ["health", "medical", "hospital", "clinical"],
         "Business and Management": ["business", "management", "marketing", "hr"],
         "Finance and Accounting": ["finance", "account", "bank", "financial"],
-        "Law and Society": ["law", "legal", "police", "investigation"],
+        "Law and Society": ["legal", "lawyer", "paralegal", "law clerk"],
         "Arts and Design": ["design", "graphic", "photography", "visual"],
         "Teaching and Education": ["teacher", "tutor", "lecturer", "education"],
         "Science and Research": ["research", "science", "laboratory", "forensic"],
@@ -572,56 +573,68 @@ def calculate_recommendations():
         "Designing and creating content": ["design", "content", "writing", "photography", "media"],
         "Managing businesses and finances": ["business", "finance", "marketing", "account", "management"],
         "Teaching and guiding others": ["teacher", "tutor", "lecturer", "education"],
-        "Researching and investigating": ["research", "forensic", "investigation", "science"]
+        "Researching and investigating": ["research", "investigation", "science", "legal", "forensic"]
+    }
+
+    # Keep recommendations relevant to the selected interest. Government
+    # recommendations must be public-service/recruitment roles, not unrelated
+    # IT or private-sector careers whose descriptions happen to mention police.
+    government_career_allowlist = {
+        "government administrative assistant",
+        "civil services officer",
+        "public sector bank officer",
+        "revenue officer",
+        "police sub-inspector",
+        "government clerk",
+        "junior assistant",
+        "village accountant",
+        "data entry operator",
     }
 
     for _, row in career_data.iterrows():
-
         career = str(row["Career"])
+        if interest == "Government" and career.strip().lower() not in government_career_allowlist:
+            continue
+        qualification = str(row["Qualification"])
         skills = str(row["Skills"])
         learning = str(row["Learning"])
         jobs = str(row["Job Opportunities"])
-
         career_text = (career + " " + learning + " " + jobs).lower()
         skills_text = skills.lower()
 
-        matched_keywords = [
-            word for word in keywords if word in career_text
-        ]
-
+        matched_keywords = [word for word in keywords if word in career_text]
         if not matched_keywords:
             continue
 
-        score = 0
+        score = 35
+        score += min((len(matched_keywords) - 1) * 4, 12)
 
-        score += 40
-        score += min((len(matched_keywords) - 1) * 3, 15)
-
-        if skill.lower() in skills_text:
-            score += 15
-
-        if q4.lower() in skills_text:
-            score += 10
+        # Match the student's strongest skill and assessment ability.
+        skill_terms = [part.strip().lower() for part in skills.split(";")]
+        profile_skill = skill.lower()
+        assessment_skill = q4.lower()
+        if any(profile_skill in term or term in profile_skill for term in skill_terms):
+            score += 12
+        if any(assessment_skill in term or term in assessment_skill for term in skill_terms):
+            score += 8
 
         if any(word in career_text for word in subject_keywords.get(q2, [])):
             score += 10
-
         if any(word in career_text for word in task_keywords.get(q5, [])):
-            score += 10
+            score += 8
 
         jobs_lower = jobs.lower()
-
         if (
-            (work == "Work from home" and any(word in jobs_lower for word in ["remote", "work from home", "freelance"]))
-            or (work == "Office work" and any(word in jobs_lower for word in ["office", "companies", "banks", "government"]))
+            (work == "Work from home" and any(word in jobs_lower for word in ["remote", "work from home", "freelance", "online"]))
+            or (work == "Office work" and any(word in jobs_lower for word in ["office", "companies", "banks", "government", "firms", "departments"]))
             or (work == "Hybrid work" and any(word in jobs_lower for word in ["companies", "hybrid", "it companies"]))
         ):
             score += 5
 
-        results.append((career, min(score, 100)))
+        score += _qualification_score(education, qualification)
+        results.append((career, max(5, min(score, 100))))
 
     results.sort(key=lambda item: item[1], reverse=True)
-
     return results[:5]
 
 
@@ -775,7 +788,41 @@ if result:
     }
 
     skill_scores[result["skill"]] = 85
-    st.bar_chart(skill_scores)
+
+    # Use an explicit Skill/Score table and a fixed 0-100 axis.
+    # This prevents Streamlit from treating score values as chart labels.
+    skill_graph_data = pd.DataFrame(
+        list(skill_scores.items()),
+        columns=["Skill", "Score"]
+    )
+
+    skill_graph_spec = {
+        "mark": {"type": "bar", "cornerRadiusEnd": 5},
+        "encoding": {
+            "x": {
+                "field": "Skill",
+                "type": "nominal",
+                "sort": "-y",
+                "axis": {"title": "Skills", "labelAngle": -25}
+            },
+            "y": {
+                "field": "Score",
+                "type": "quantitative",
+                "scale": {"domain": [0, 100]},
+                "axis": {"title": "Score", "values": [0, 20, 40, 60, 80, 100]}
+            },
+            "tooltip": [
+                {"field": "Skill", "type": "nominal"},
+                {"field": "Score", "type": "quantitative"}
+            ]
+        }
+    }
+
+    st.vega_lite_chart(
+        skill_graph_data,
+        skill_graph_spec,
+        use_container_width=True
+    )
 
 
     # --------------------------------------------------
@@ -1024,70 +1071,105 @@ if result:
             "CareerCompass AI Certificate"
         )
 
+        # Certificate background
+        certificate_pdf.setFillColorRGB(0.96, 0.98, 1.00)
+        certificate_pdf.rect(
+            0, 0, 842, 595,
+            fill=1,
+            stroke=0
+        )
+
+        # Outer and inner borders
         certificate_pdf.setStrokeColorRGB(0.05, 0.45, 0.55)
         certificate_pdf.setLineWidth(5)
-
-        certificate_pdf.rect(
-            30, 30, 782, 535
+        certificate_pdf.roundRect(
+            25, 25, 792, 545, 18,
+            fill=0,
+            stroke=1
         )
 
-        certificate_pdf.setFont(
-            "Helvetica-Bold", 30
+        certificate_pdf.setStrokeColorRGB(0.78, 0.58, 0.18)
+        certificate_pdf.setLineWidth(1.5)
+        certificate_pdf.roundRect(
+            38, 38, 766, 519, 14,
+            fill=0,
+            stroke=1
         )
 
+        # Main heading
+        certificate_pdf.setFillColorRGB(0.04, 0.25, 0.38)
+        certificate_pdf.setFont("Helvetica-Bold", 30)
         certificate_pdf.drawCentredString(
             421, 475,
             "CERTIFICATE OF COMPLETION"
         )
 
-        certificate_pdf.setFont(
-            "Helvetica", 16
+        certificate_pdf.setFillColorRGB(0.05, 0.45, 0.55)
+        certificate_pdf.setFont("Helvetica-Bold", 17)
+        certificate_pdf.drawCentredString(
+            421, 435,
+            "CAREERCOMPASS AI"
         )
 
+        certificate_pdf.setFillColorRGB(0.20, 0.25, 0.30)
+        certificate_pdf.setFont("Helvetica", 16)
         certificate_pdf.drawCentredString(
-            421, 420,
+            421, 385,
             "This certificate is proudly presented to"
         )
 
-        certificate_pdf.setFont(
-            "Helvetica-Bold", 26
-        )
-
+        # Student name
+        certificate_pdf.setFillColorRGB(0.04, 0.25, 0.38)
+        certificate_pdf.setFont("Helvetica-Bold", 28)
         certificate_pdf.drawCentredString(
-            421, 365,
-            result["name"]
+            421, 337,
+            str(result["name"])[:55]
         )
 
-        certificate_pdf.setFont(
-            "Helvetica", 15
-        )
-
+        # Completion statement
+        certificate_pdf.setFillColorRGB(0.20, 0.25, 0.30)
+        certificate_pdf.setFont("Helvetica", 14)
         certificate_pdf.drawCentredString(
-            421, 315,
-            "for completing the CareerCompass AI learning activities"
+            421, 290,
+            "for successfully completing the CareerCompass AI activities,"
         )
-
         certificate_pdf.drawCentredString(
-            421, 285,
-            "and aptitude and public speaking assessments."
+            421, 265,
+            "including learning activities, aptitude and speaking practice."
         )
 
-        certificate_pdf.setFont(
-            "Helvetica-Bold", 13
-        )
-
+        # Completion details
+        certificate_pdf.setFillColorRGB(0.05, 0.45, 0.55)
+        certificate_pdf.setFont("Helvetica-Bold", 14)
         certificate_pdf.drawCentredString(
-            421, 190,
+            421, 205,
             f"Completion Progress: {progress}%"
         )
 
-        certificate_pdf.setFont(
-            "Helvetica", 12
+        certificate_pdf.setFillColorRGB(0.20, 0.25, 0.30)
+        certificate_pdf.setFont("Helvetica", 12)
+        certificate_pdf.drawCentredString(
+            421, 170,
+            f"Date of Completion: {date.today().strftime('%d-%m-%Y')}"
         )
 
+        # Footer
+        certificate_pdf.setStrokeColorRGB(0.78, 0.58, 0.18)
+        certificate_pdf.setLineWidth(1)
+        certificate_pdf.line(300, 125, 542, 125)
+
+        certificate_pdf.setFillColorRGB(0.04, 0.25, 0.38)
+        certificate_pdf.setFont("Helvetica-Bold", 13)
         certificate_pdf.drawCentredString(
-            421, 145,
+            421, 98,
             "CareerCompass AI"
+        )
+
+        certificate_pdf.setFillColorRGB(0.35, 0.40, 0.45)
+        certificate_pdf.setFont("Helvetica-Oblique", 9)
+        certificate_pdf.drawCentredString(
+            421, 75,
+            "Explore your strengths. Build your future."
         )
 
         certificate_pdf.save()
@@ -1132,23 +1214,50 @@ if result:
 
     st.subheader("⚖️ Compare Careers")
 
+    # Include all CSV careers AND the careers recommended to this student.
+    # This ensures newly added/recommended careers are selectable immediately.
+    csv_careers = (
+        career_data["Career"].dropna().astype(str).str.strip().tolist()
+    )
+    recommended_careers = [
+        str(item[0]).strip()
+        for item in result.get("recommendations", [])
+        if item and str(item[0]).strip()
+    ]
+    # Remove duplicates without losing the original career names.
+    unique_careers = {}
+    for career_name in csv_careers + recommended_careers:
+        cleaned_name = str(career_name).strip()
+        if cleaned_name:
+            unique_careers.setdefault(cleaned_name.casefold(), cleaned_name)
+
+    comparison_options = sorted(
+        unique_careers.values(),
+        key=str.casefold
+    )
+
     selected_comparison = st.multiselect(
         "Select careers to compare:",
-        careers,
-        max_selections=3
+        options=comparison_options,
+        max_selections=3,
+        key="career_comparison_select",
+        placeholder="Search and select up to 3 careers"
     )
 
     if selected_comparison:
-
+        selected_normalized = {name.casefold().strip() for name in selected_comparison}
         comparison = career_data[
-            career_data["Career"].isin(selected_comparison)
+            career_data["Career"].astype(str).str.casefold().str.strip().isin(selected_normalized)
         ]
 
-        st.dataframe(
-            comparison[required],
-            use_container_width=True,
-            hide_index=True
-        )
+        if not comparison.empty:
+            st.dataframe(
+                comparison[required],
+                use_container_width=True,
+                hide_index=True
+            )
+        else:
+            st.warning("Career details were not found in careers.csv. Please check the career database.")
 
 
     # --------------------------------------------------
