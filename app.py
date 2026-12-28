@@ -6,6 +6,7 @@ from pathlib import Path
 from io import BytesIO
 from reportlab.pdfgen import canvas
 
+
 from roadmap import show_roadmap
 from resources import show_resources
 from database import save_result, register_user, authenticate_user
@@ -31,7 +32,6 @@ def apply_theme():
     st.markdown("""
     <style>
 
-    /* BACKGROUND */
     .stApp {
         background:
             radial-gradient(circle at 15% 20%, #087e8b 0%, transparent 40%),
@@ -44,7 +44,6 @@ def apply_theme():
         background: transparent !important;
     }
 
-    /* MAIN HEADINGS */
     h1, .stApp h1 {
         color: #38d9c5 !important;
         font-size: 42px !important;
@@ -63,7 +62,6 @@ def apply_theme():
         font-weight: 700 !important;
     }
 
-    /* NORMAL TEXT */
     .stMarkdown p,
     .stMarkdown li,
     [data-testid="stMarkdownContainer"] p,
@@ -75,7 +73,6 @@ def apply_theme():
         line-height: 1.6 !important;
     }
 
-    /* LABELS */
     .stApp label,
     [data-testid="stWidgetLabel"] p,
     [data-testid="stWidgetLabel"] label,
@@ -85,7 +82,6 @@ def apply_theme():
         font-weight: 600 !important;
     }
 
-    /* INPUT BOXES */
     .stApp input,
     .stApp textarea {
         background-color: #102b46 !important;
@@ -94,7 +90,6 @@ def apply_theme():
         min-height: 45px !important;
     }
 
-    /* DROPDOWNS */
     [data-baseweb="select"] {
         font-size: 19px !important;
     }
@@ -110,7 +105,6 @@ def apply_theme():
         font-size: 18px !important;
     }
 
-    /* RADIO BUTTONS AND CHECKBOXES */
     [data-testid="stRadio"] label,
     [data-testid="stCheckbox"] label {
         color: #c5d9eb !important;
@@ -123,7 +117,6 @@ def apply_theme():
         font-size: 19px !important;
     }
 
-    /* BUTTONS */
     .stButton button,
     .stDownloadButton button,
     .stFormSubmitButton button {
@@ -145,13 +138,11 @@ def apply_theme():
         border-color: #f5c451 !important;
     }
 
-    /* TABS */
     [data-baseweb="tab"] {
         color: #70cfff !important;
         font-size: 19px !important;
     }
 
-    /* EXPANDERS */
     [data-testid="stExpander"] {
         background: rgba(17, 67, 88, 0.45) !important;
         border: 1px solid #267c91 !important;
@@ -163,7 +154,6 @@ def apply_theme():
         font-size: 19px !important;
     }
 
-    /* SIDEBAR */
     [data-testid="stSidebar"] {
         background-color: #0a2238 !important;
     }
@@ -174,17 +164,14 @@ def apply_theme():
         font-size: 18px !important;
     }
 
-    /* PROGRESS BAR */
     [data-testid="stProgressBar"] > div > div {
         background-color: #38d9c5 !important;
     }
 
-    /* ALERTS */
     [data-testid="stAlert"] p {
         font-size: 18px !important;
     }
 
-    /* FORM CONTAINER */
     [data-testid="stForm"] {
         background: rgba(17, 67, 88, 0.45) !important;
         padding: 25px !important;
@@ -192,7 +179,6 @@ def apply_theme():
         border: 1px solid #267c91 !important;
     }
 
-    /* DATA TABLE */
     [data-testid="stDataFrame"] {
         border: 1px solid #267c91 !important;
         border-radius: 10px !important;
@@ -271,10 +257,22 @@ if not st.session_state.logged_in:
 
 
 # --------------------------------------------------
-# DASHBOARD THEME
+# DASHBOARD THEME AND SESSION STATE
 # --------------------------------------------------
 
 apply_theme()
+
+if "aptitude_completed" not in st.session_state:
+    st.session_state.aptitude_completed = False
+
+if "aptitude_score" not in st.session_state:
+    st.session_state.aptitude_score = 0
+
+if "speaking_completed" not in st.session_state:
+    st.session_state.speaking_completed = False
+
+if "speaking_answer_count" not in st.session_state:
+    st.session_state.speaking_answer_count = 0
 
 
 # --------------------------------------------------
@@ -594,34 +592,31 @@ def calculate_recommendations():
         if not matched_keywords:
             continue
 
-        score = 35 + min(len(matched_keywords) * 12, 36)
+        score = 0
+
+        score += 40
+        score += min((len(matched_keywords) - 1) * 3, 15)
 
         if skill.lower() in skills_text:
-            score += 12
+            score += 15
 
         if q4.lower() in skills_text:
-            score += 8
+            score += 10
 
         if any(word in career_text for word in subject_keywords.get(q2, [])):
             score += 10
 
         if any(word in career_text for word in task_keywords.get(q5, [])):
-            score += 8
+            score += 10
 
-        if work == "Work from home" and "freelance" in jobs.lower():
-            score += 3
+        jobs_lower = jobs.lower()
 
-        elif work == "Office work" and any(
-            word in jobs.lower()
-            for word in ["offices", "companies", "banks", "government"]
+        if (
+            (work == "Work from home" and any(word in jobs_lower for word in ["remote", "work from home", "freelance"]))
+            or (work == "Office work" and any(word in jobs_lower for word in ["office", "companies", "banks", "government"]))
+            or (work == "Hybrid work" and any(word in jobs_lower for word in ["companies", "hybrid", "it companies"]))
         ):
-            score += 3
-
-        elif work == "Hybrid work" and any(
-            word in jobs.lower()
-            for word in ["companies", "it companies"]
-        ):
-            score += 3
+            score += 5
 
         results.append((career, min(score, 100)))
 
@@ -765,7 +760,10 @@ if result:
             else:
                 st.warning(f"⚠️ {item} — needs improvement")
 
+    # --------------------------------------------------
     # SKILL GRAPH
+    # --------------------------------------------------
+
     st.subheader("📊 Skill Graph")
 
     skill_scores = {
@@ -779,26 +777,359 @@ if result:
     skill_scores[result["skill"]] = 85
     st.bar_chart(skill_scores)
 
-    # PROGRESS TRACKER
-    st.subheader("📈 Progress Tracker")
 
-    completed = st.multiselect(
-        "Select completed learning activities:",
-        [
-            "Communication Skills",
-            "Computer Fundamentals",
-            "Excel and Data Skills",
-            "Career-specific Online Course",
-            "Practical Project or Internship"
-        ]
+    # --------------------------------------------------
+    # APTITUDE ASSESSMENT
+    # --------------------------------------------------
+
+    st.divider()
+    st.subheader("🧮 Aptitude Assessment")
+
+    st.write(
+        "Answer these five multiple-choice questions "
+        "to check your aptitude skills."
     )
 
-    progress = len(completed) / 5
+    aptitude_questions = [
+        ("1. What is 15% of 200?", ["20", "25", "30", "35"], "30"),
+        ("2. Find the next number: 2, 4, 8, 16, __", ["18", "24", "30", "32"], "32"),
+        ("3. If 5 pens cost ₹50, what is the cost of 8 pens?", ["₹60", "₹70", "₹80", "₹90"], "₹80"),
+        ("4. Choose the odd one out.", ["Apple", "Mango", "Carrot", "Banana"], "Carrot"),
+        ("5. A train travels 60 km in 1 hour. How far will it travel in 3 hours?", ["120 km", "150 km", "180 km", "200 km"], "180 km"),
+    ]
 
-    st.progress(progress)
-    st.write(f"Learning Progress: {int(progress * 100)}%")
+    with st.form("aptitude_assessment_form"):
 
+        aptitude_answers = []
+
+        for i, (question, options, answer) in enumerate(aptitude_questions):
+            aptitude_answers.append(
+                st.radio(question, options, key=f"aptitude_q_{i}")
+            )
+
+        aptitude_submitted = st.form_submit_button(
+            "Submit Aptitude Assessment"
+        )
+
+    if aptitude_submitted:
+
+        aptitude_score = sum(
+            selected == question_data[2]
+            for selected, question_data in zip(
+                aptitude_answers,
+                aptitude_questions
+            )
+        )
+
+        st.session_state.aptitude_completed = True
+        st.session_state.aptitude_score = aptitude_score
+
+        st.success(
+            f"Aptitude assessment completed! "
+            f"Your score is {aptitude_score}/5."
+        )
+
+        if aptitude_score >= 4:
+            st.info("Great work! Your aptitude skills are strong.")
+        elif aptitude_score >= 2:
+            st.info("Good attempt. Practise more to improve your aptitude skills.")
+        else:
+            st.info("Keep practising basic aptitude questions. You can improve!")
+
+    if st.session_state.get("aptitude_completed", False):
+        st.caption(
+            f"Latest aptitude score: "
+            f"{st.session_state.get('aptitude_score', 0)}/5"
+        )
+    else:
+        st.caption(
+            "Aptitude status: Pending — submit the assessment to mark it completed."
+        )
+
+
+    # --------------------------------------------------
+    # PUBLIC SPEAKING ASSESSMENT
+    # --------------------------------------------------
+
+    st.subheader("🎤 Public Speaking Practice")
+
+    st.write(
+        "Write a short response to each prompt. "
+        "This activity checks completion and gives basic writing feedback; "
+        "it does not analyse audio or pronunciation."
+    )
+
+    speaking_prompts = [
+        "Introduce yourself and describe one of your strengths.",
+        "Why is communication important in the workplace?",
+        "Describe your dream career and explain why you are interested in it.",
+    ]
+
+    with st.form("speaking_assessment_form"):
+
+        speaking_answers = []
+
+        for i, prompt in enumerate(speaking_prompts):
+            speaking_answers.append(
+                st.text_area(
+                    prompt,
+                    key=f"speaking_q_{i}",
+                    height=90
+                )
+            )
+
+        speaking_submitted = st.form_submit_button(
+            "Submit Speaking Practice"
+        )
+
+    if speaking_submitted:
+
+        answered_count = sum(
+            bool(answer.strip()) for answer in speaking_answers
+        )
+
+        if answered_count == len(speaking_prompts):
+
+            st.session_state.speaking_completed = True
+            st.session_state.speaking_answer_count = answered_count
+
+            total_words = sum(
+                len(answer.split()) for answer in speaking_answers
+            )
+
+            st.success("Speaking practice completed!")
+
+            if total_words >= 60:
+                st.info(
+                    "Good effort! Your answers have enough detail. "
+                    "Practise speaking them aloud with clear pronunciation and confidence."
+                )
+            else:
+                st.info(
+                    "All prompts are answered. Try adding more details "
+                    "and practise speaking your answers aloud."
+                )
+
+        else:
+
+            st.session_state.speaking_completed = False
+            st.session_state.speaking_answer_count = answered_count
+
+            st.warning(
+                "Please answer all three speaking prompts before submitting."
+            )
+
+    if st.session_state.get("speaking_completed", False):
+        st.caption("Speaking practice: completed (3/3 prompts)")
+
+
+    # --------------------------------------------------
+    # PROGRESS TRACKER - UPDATED
+    # --------------------------------------------------
+
+    st.divider()
+    st.subheader("📈 Progress Tracker")
+
+    st.write(
+        "Complete the learning activities and tick each box below."
+    )
+
+    learning_activities = [
+        "Communication Skills",
+        "Computer Fundamentals",
+        "Excel and Data Skills",
+        "Career-specific Online Course",
+        "Practical Project or Internship"
+    ]
+
+    completed = []
+
+    for index, activity in enumerate(learning_activities):
+
+        is_done = st.checkbox(
+            activity,
+            key=f"learning_activity_{index}"
+        )
+
+        if is_done:
+            completed.append(activity)
+
+    learning_completed = len(completed) == 5
+
+    aptitude_completed = st.session_state.get(
+        "aptitude_completed", False
+    )
+
+    speaking_completed = st.session_state.get(
+        "speaking_completed", False
+    )
+
+    # Learning activities = 70%
+    # Aptitude assessment = 15%
+    # Speaking practice = 15%
+
+    learning_progress = round(
+        (len(completed) / 5) * 70
+    )
+
+    aptitude_progress = 15 if aptitude_completed else 0
+
+    speaking_progress = 15 if speaking_completed else 0
+
+    progress = min(
+        100,
+        learning_progress + aptitude_progress + speaking_progress
+    )
+
+    st.progress(progress / 100)
+
+    st.write(f"### Current Learning Progress: {progress}%")
+
+    st.caption(
+        f"Learning activities: {len(completed)}/5 | "
+        f"Aptitude: {'Completed' if aptitude_completed else 'Pending'} | "
+        f"Speaking: {'Completed' if speaking_completed else 'Pending'}"
+    )
+
+    if learning_completed:
+        st.success("All five learning activities completed!")
+    else:
+        st.info(
+            f"{5 - len(completed)} learning activities remaining."
+        )
+
+
+    # --------------------------------------------------
+    # COMPLETION CERTIFICATE - UPDATED
+    # --------------------------------------------------
+
+    st.subheader("🏅 Completion Certificate")
+
+    certificate_unlocked = (
+        learning_completed
+        and aptitude_completed
+        and speaking_completed
+    )
+
+    if certificate_unlocked:
+
+        certificate_buffer = BytesIO()
+
+        certificate_pdf = canvas.Canvas(
+            certificate_buffer,
+            pagesize=(842, 595)
+        )
+
+        certificate_pdf.setTitle(
+            "CareerCompass AI Certificate"
+        )
+
+        certificate_pdf.setStrokeColorRGB(0.05, 0.45, 0.55)
+        certificate_pdf.setLineWidth(5)
+
+        certificate_pdf.rect(
+            30, 30, 782, 535
+        )
+
+        certificate_pdf.setFont(
+            "Helvetica-Bold", 30
+        )
+
+        certificate_pdf.drawCentredString(
+            421, 475,
+            "CERTIFICATE OF COMPLETION"
+        )
+
+        certificate_pdf.setFont(
+            "Helvetica", 16
+        )
+
+        certificate_pdf.drawCentredString(
+            421, 420,
+            "This certificate is proudly presented to"
+        )
+
+        certificate_pdf.setFont(
+            "Helvetica-Bold", 26
+        )
+
+        certificate_pdf.drawCentredString(
+            421, 365,
+            result["name"]
+        )
+
+        certificate_pdf.setFont(
+            "Helvetica", 15
+        )
+
+        certificate_pdf.drawCentredString(
+            421, 315,
+            "for completing the CareerCompass AI learning activities"
+        )
+
+        certificate_pdf.drawCentredString(
+            421, 285,
+            "and aptitude and public speaking assessments."
+        )
+
+        certificate_pdf.setFont(
+            "Helvetica-Bold", 13
+        )
+
+        certificate_pdf.drawCentredString(
+            421, 190,
+            f"Completion Progress: {progress}%"
+        )
+
+        certificate_pdf.setFont(
+            "Helvetica", 12
+        )
+
+        certificate_pdf.drawCentredString(
+            421, 145,
+            "CareerCompass AI"
+        )
+
+        certificate_pdf.save()
+        certificate_buffer.seek(0)
+
+        st.success(
+            "🎉 Congratulations! Your certificate is unlocked!"
+        )
+
+        st.download_button(
+            "📥 Download Completion Certificate",
+            data=certificate_buffer.getvalue(),
+            file_name="CareerCompass_AI_Certificate.pdf",
+            mime="application/pdf"
+        )
+
+    else:
+
+        pending_items = []
+
+        if not learning_completed:
+            pending_items.append(
+                f"Learning activities ({len(completed)}/5)"
+            )
+
+        if not aptitude_completed:
+            pending_items.append("Aptitude assessment")
+
+        if not speaking_completed:
+            pending_items.append("Speaking practice")
+
+        st.warning(
+            "Your certificate is locked. Complete: "
+            + ", ".join(pending_items)
+            + "."
+        )
+
+
+    # --------------------------------------------------
     # CAREER COMPARISON
+    # --------------------------------------------------
+
     st.subheader("⚖️ Compare Careers")
 
     selected_comparison = st.multiselect(
@@ -819,56 +1150,331 @@ if result:
             hide_index=True
         )
 
-    # PDF REPORT
+
+    # --------------------------------------------------
+    # CAREER REPORT PDF
+    # --------------------------------------------------
+
     st.subheader("📄 Career Report")
 
     if st.button("📥 Generate Career Report"):
 
         buffer = BytesIO()
-        pdf = canvas.Canvas(buffer)
 
-        pdf.setFont("Helvetica-Bold", 18)
-        pdf.drawString(50, 800, "CAREERCOMPASS AI REPORT")
+        pdf = canvas.Canvas(
+            buffer,
+            pagesize=(595, 842)
+        )
 
-        pdf.setFont("Helvetica", 11)
+        pdf.setTitle(
+            "CareerCompass AI Detailed Career Report"
+        )
 
-        lines = [
-            f"Name: {result['name']}",
-            f"Qualification: {result['education']}",
-            f"Interest: {result['interest']}",
-            f"Strongest Skill: {result['skill']}",
-            f"Work Preference: {result['work']}",
-            "",
-            "RECOMMENDED CAREERS"
+        y_position = [790]
+
+        def report_line(
+            value="",
+            size=10,
+            bold=False,
+            gap=6
+        ):
+
+            text_value = str(value)
+
+            text_value = (
+                text_value.encode(
+                    "latin-1", "replace"
+                ).decode("latin-1")
+            )
+
+            words = text_value.split()
+
+            wrapped_lines = []
+            current_line = ""
+
+            for word in words:
+
+                candidate = (
+                    word if not current_line
+                    else current_line + " " + word
+                )
+
+                if len(candidate) > 88 and current_line:
+                    wrapped_lines.append(current_line)
+                    current_line = word
+                else:
+                    current_line = candidate
+
+            if current_line or not wrapped_lines:
+                wrapped_lines.append(current_line)
+
+            for part in wrapped_lines:
+
+                if y_position[0] < 55:
+                    pdf.showPage()
+                    y_position[0] = 790
+
+                pdf.setFont(
+                    "Helvetica-Bold" if bold else "Helvetica",
+                    size
+                )
+
+                pdf.drawString(
+                    48,
+                    y_position[0],
+                    part
+                )
+
+                y_position[0] -= size + gap
+
+        def report_heading(heading):
+
+            y_position[0] -= 8
+
+            report_line(
+                heading,
+                size=13,
+                bold=True,
+                gap=8
+            )
+
+        report_line(
+            "CAREERCOMPASS AI - STUDENT CAREER REPORT",
+            size=17,
+            bold=True,
+            gap=12
+        )
+
+        report_line(
+            "Personalised career guidance and assessment summary",
+            size=10,
+            gap=14
+        )
+
+        report_heading("1. STUDENT PROFILE")
+
+        report_line(f"Name: {result['name']}")
+        report_line(f"Educational qualification: {result['education']}")
+        report_line(f"Area of interest: {result['interest']}")
+        report_line(f"Strongest skill: {result['skill']}")
+        report_line(f"Preferred work type: {result['work']}")
+
+        report_heading("2. CAREER ASSESSMENT RESPONSES")
+
+        assessment_questions = [
+            ("Q1. Activity enjoyed most", result.get("q1", "Not available")),
+            ("Q2. Subject of interest", result.get("q2", "Not available")),
+            ("Q3. Preferred task", result.get("q3", "Not available")),
+            ("Q4. Strongest ability", result.get("q4", "Not available")),
+            ("Q5. Preferred type of work", result.get("q5", "Not available")),
+            ("Q6. Preferred work environment", result.get("q6", "Not available")),
         ]
 
-        y = 760
+        for question, answer in assessment_questions:
+            report_line(f"{question}: {answer}")
 
-        for line in lines:
-            pdf.drawString(50, y, line[:90])
-            y -= 25
+        report_heading("3. RECOMMENDED CAREER OPTIONS")
 
-        for career, match in recommendations:
+        if recommendations:
 
-            if y < 60:
-                pdf.showPage()
-                pdf.setFont("Helvetica", 11)
-                y = 800
+            for career, match in recommendations:
 
-            pdf.drawString(50, y, f"{career} - {match}% match")
-            y -= 22
+                report_line(
+                    f"{career} - {match}% match",
+                    bold=True
+                )
+
+                career_rows = career_data[
+                    career_data["Career"] == career
+                ]
+
+                if not career_rows.empty:
+
+                    career_row = career_rows.iloc[0]
+
+                    report_line(
+                        f"Qualification: {career_row['Qualification']}"
+                    )
+
+                    report_line(
+                        f"Skills required: {career_row['Skills']}"
+                    )
+
+                    report_line(
+                        f"Learning areas: {career_row['Learning']}"
+                    )
+
+                    report_line(
+                        f"Job opportunities: {career_row['Job Opportunities']}"
+                    )
+
+        else:
+
+            report_line(
+                "No matching career was found in the current career database."
+            )
+
+        report_heading("4. SKILL GAP ANALYSIS")
+
+        if careers:
+
+            primary_career = careers[0]
+
+            primary_rows = career_data[
+                career_data["Career"] == primary_career
+            ]
+
+            if not primary_rows.empty:
+
+                primary_row = primary_rows.iloc[0]
+
+                report_line(
+                    f"Selected career: {primary_career}"
+                )
+
+                required_skills_report = [
+                    item.strip()
+                    for item in str(
+                        primary_row["Skills"]
+                    ).split(";")
+                    if item.strip()
+                ]
+
+                for required_skill in required_skills_report:
+
+                    if required_skill.lower() in result["skill"].lower():
+
+                        report_line(
+                            f"Matched skill: {required_skill}"
+                        )
+
+                    else:
+
+                        report_line(
+                            f"Skill to improve: {required_skill}"
+                        )
+
+        else:
+
+            report_line(
+                "Skill gap details are unavailable because no career was recommended."
+            )
+
+        report_heading("5. SUGGESTED LEARNING ROADMAP")
+
+        report_line(
+            "Step 1: Learn the fundamentals of the selected career."
+        )
+
+        report_line(
+            "Step 2: Practise the tools and skills listed in the career details."
+        )
+
+        report_line(
+            "Step 3: Complete beginner-level courses and practical exercises."
+        )
+
+        report_line(
+            "Step 4: Build a small project to demonstrate your knowledge."
+        )
+
+        report_line(
+            "Step 5: Prepare a resume and apply for suitable entry-level opportunities."
+        )
+
+        report_heading("6. APTITUDE ASSESSMENT")
+
+        aptitude_score_report = st.session_state.get(
+            "aptitude_score", 0
+        )
+
+        report_line(
+            f"Status: {'Completed' if aptitude_completed else 'Pending'}"
+        )
+
+        report_line(
+            f"Score: {aptitude_score_report}/5"
+        )
+
+        report_heading("7. PUBLIC SPEAKING PRACTICE")
+
+        report_line(
+            f"Status: {'Completed' if speaking_completed else 'Pending'}"
+        )
+
+        for i, prompt in enumerate(speaking_prompts):
+
+            report_line(
+                f"Prompt {i + 1}: {prompt}",
+                bold=True
+            )
+
+            answer_text = st.session_state.get(
+                f"speaking_q_{i}", ""
+            ).strip()
+
+            report_line(
+                f"Response: {answer_text if answer_text else 'Not answered'}"
+            )
+
+        report_heading("8. LEARNING PROGRESS")
+
+        report_line(
+            f"Overall progress: {progress}%"
+        )
+
+        report_line(
+            f"Learning activities completed: {len(completed)}/5"
+        )
+
+        for activity in learning_activities:
+
+            status = (
+                "Completed"
+                if activity in completed
+                else "Not completed"
+            )
+
+            report_line(
+                f"{activity}: {status}"
+            )
+
+        report_line(
+            f"Aptitude assessment: {'Completed' if aptitude_completed else 'Pending'}"
+        )
+
+        report_line(
+            f"Speaking practice: {'Completed' if speaking_completed else 'Pending'}"
+        )
+
+        report_line(
+            "",
+            gap=4
+        )
+
+        report_line(
+            "Generated by CareerCompass AI",
+            size=9,
+            bold=True
+        )
+
+        report_line(
+            "This report is intended for educational career guidance.",
+            size=8
+        )
 
         pdf.save()
         buffer.seek(0)
 
         st.download_button(
-            "⬇️ Download PDF Career Report",
+            "⬇️ Download Detailed Career Report PDF",
             data=buffer.getvalue(),
-            file_name="CareerCompass_AI_Report.pdf",
+            file_name="CareerCompass_AI_Detailed_Report.pdf",
             mime="application/pdf"
         )
 
 else:
+
     st.info(
         "Complete your profile and click Get Career Guidance."
     )
@@ -882,28 +1488,33 @@ st.divider()
 st.subheader("💡 Career FAQs")
 
 with st.expander("How does CareerCompass AI recommend careers?"):
+
     st.write(
         "It compares your selected interest, skills and assessment "
         "answers with career information stored in the CSV database."
     )
 
 with st.expander("Do all careers require coding?"):
+
     st.write(
         "No. Many careers in media, business, teaching, "
         "healthcare and design do not require coding."
     )
 
 with st.expander("How can I improve my career skills?"):
+
     st.write(
         "Practice regularly, complete courses and gain practical experience."
     )
 
 with st.expander("Can students explore careers outside IT?"):
+
     st.write(
         "Yes. Students can explore many fields outside IT."
     )
 
 with st.expander("What should I learn as a fresher?"):
+
     st.write(
         "Start with communication, computer fundamentals "
         "and skills related to your chosen career."
@@ -922,10 +1533,14 @@ with st.expander("Admin - View Saved Results"):
     )
 
     try:
+
         configured_password = st.secrets.get(
-            "admin_password", None
+            "admin_password",
+            None
         )
+
     except Exception:
+
         configured_password = None
 
     if not configured_password:
@@ -938,7 +1553,10 @@ with st.expander("Admin - View Saved Results"):
     elif admin_password == configured_password:
 
         try:
-            connection = sqlite3.connect("career_guidance.db")
+
+            connection = sqlite3.connect(
+                "career_guidance.db"
+            )
 
             data = pd.read_sql_query(
                 "SELECT * FROM users",
@@ -953,7 +1571,12 @@ with st.expander("Admin - View Saved Results"):
             )
 
         except Exception as error:
-            st.error(f"Could not load saved results: {error}")
+
+            st.error(
+                f"Could not load saved results: {error}"
+            )
 
     elif admin_password:
+
         st.error("Incorrect password")
+ 
